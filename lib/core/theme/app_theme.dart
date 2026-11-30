@@ -8,7 +8,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.light(
+      colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         onPrimary: Colors.white,
         primaryContainer: AppColors.primaryContainer,
@@ -28,7 +28,7 @@ class AppTheme {
         bodyLarge: baseTextTheme.bodyLarge?.copyWith(color: AppColors.textPrimary),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.cardBackground,
         elevation: 0,
         shape: RoundedRectangleBorder(

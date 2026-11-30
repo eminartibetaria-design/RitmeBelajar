@@ -8,23 +8,54 @@ class TaskProvider extends ChangeNotifier {
 
   List<TaskModel> _tasks = [];
   bool _isLoading = false;
-  String _selectedFilter = 'semua'; // 'semua', 'belum', 'selesai'
+
+  String _selectedStatusFilter = 'semua'; // 'semua', 'belum', 'sedang', 'selesai'
+  String _selectedPriorityFilter = 'semua'; // 'semua', 'tinggi', 'sedang', 'rendah'
+  bool _sortByNearest = true; // true = terdekat, false = terjauh
+
+  String get selectedStatusFilter => _selectedStatusFilter;
+  String get selectedPriorityFilter => _selectedPriorityFilter;
+  bool get sortByNearest => _sortByNearest;
+  bool get isLoading => _isLoading;
+  List<TaskModel> get allTasks => _tasks;
 
   List<TaskModel> get tasks {
-    if (_selectedFilter == 'belum') {
-      return _tasks.where((t) => t.status != 'selesai').toList();
-    } else if (_selectedFilter == 'selesai') {
-      return _tasks.where((t) => t.status == 'selesai').toList();
+    var result = List<TaskModel>.from(_tasks);
+
+    // 1. Filter Status
+    if (_selectedStatusFilter == 'belum') {
+      result = result.where((t) => t.status == 'belum').toList();
+    } else if (_selectedStatusFilter == 'sedang') {
+      result = result.where((t) => t.status == 'sedang').toList();
+    } else if (_selectedStatusFilter == 'selesai') {
+      result = result.where((t) => t.status == 'selesai').toList();
     }
-    return _tasks;
+
+    // 2. Filter Prioritas
+    if (_selectedPriorityFilter != 'semua') {
+      result = result.where((t) => t.priority == _selectedPriorityFilter).toList();
+    }
+
+    // 3. Urutkan Deadline
+    result.sort((a, b) => _sortByNearest
+        ? a.deadline.compareTo(b.deadline)
+        : b.deadline.compareTo(a.deadline));
+
+    return result;
   }
 
-  List<TaskModel> get allTasks => _tasks;
-  bool get isLoading => _isLoading;
-  String get selectedFilter => _selectedFilter;
+  void setStatusFilter(String filter) {
+    _selectedStatusFilter = filter;
+    notifyListeners();
+  }
 
-  void setFilter(String filter) {
-    _selectedFilter = filter;
+  void setPriorityFilter(String priority) {
+    _selectedPriorityFilter = priority;
+    notifyListeners();
+  }
+
+  void toggleSortOrder() {
+    _sortByNearest = !_sortByNearest;
     notifyListeners();
   }
 
@@ -57,6 +88,7 @@ class TaskProvider extends ChangeNotifier {
     String? description,
     required DateTime deadline,
     required String priority,
+    String status = 'belum',
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) return false;
@@ -69,18 +101,11 @@ class TaskProvider extends ChangeNotifier {
         'description': description,
         'deadline': deadline.toIso8601String(),
         'priority': priority,
-        'status': 'belum',
+        'status': status,
       }).select().single();
 
-      // Jadwalkan notifikasi H-1 jam 19:00
-      final reminderTime = deadline.subtract(const Duration(days: 1)).copyWith(hour: 19, minute: 0);
-      final notifId = res['id'].hashCode;
-      await NotificationService.instance.scheduleNotification(
-        id: notifId,
-        title: 'Pengingat Deadline Besok! ⏰',
-        body: 'Tugas "$title" harus dikumpulkan besok. Yuk selesaikan sekarang!',
-        scheduledDate: reminderTime,
-      );
+      final taskId = res['id'] as String;
+      _scheduleTaskReminder(taskId, title, deadline);
 
       await fetchTasks();
       return true;
@@ -90,18 +115,57 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> toggleTaskStatus(TaskModel task) async {
-    final newStatus = task.status == 'selesai' ? 'belum' : 'selesai';
+  Future<bool> editTask({
+    required String id,
+    required String courseId,
+    required String title,
+    String? description,
+    required DateTime deadline,
+    required String priority,
+    required String status,
+  }) async {
+    try {
+      await _client.from('tasks').update({
+        'course_id': courseId,
+        'title': title,
+        'description': description,
+        'deadline': deadline.toIso8601String(),
+        'priority': priority,
+        'status': status,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', id);
+
+      // Batalkan notifikasi lama dan jadwalkan ulang jika belum selesai
+      await NotificationService.instance.cancelNotification(id.hashCode);
+      if (status != 'selesai') {
+        _scheduleTaskReminder(id, title, deadline);
+      }
+
+      await fetchTasks();
+      return true;
+    } catch (e) {
+      debugPrint('Error editTask: $e');
+      return false;
+    }
+  }
+
+  Future<bool> updateTaskStatus(TaskModel task, String newStatus) async {
     try {
       await _client.from('tasks').update({
         'status': newStatus,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', task.id);
 
+      if (newStatus == 'selesai') {
+        await NotificationService.instance.cancelNotification(task.id.hashCode);
+      } else {
+        _scheduleTaskReminder(task.id, task.title, task.deadline);
+      }
+
       await fetchTasks();
       return true;
     } catch (e) {
-      debugPrint('Error toggleTaskStatus: $e');
+      debugPrint('Error updateTaskStatus: $e');
       return false;
     }
   }
@@ -116,6 +180,31 @@ class TaskProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error deleteTask: $e');
       return false;
+    }
+  }
+
+  void _scheduleTaskReminder(String taskId, String title, DateTime deadline) {
+    try {
+      // Jadwalkan pengingat H-1 jam 19:00 atau 3 jam sebelum deadline jika kurang dari 1 hari
+      final now = DateTime.now();
+      DateTime reminderTime;
+
+      if (deadline.difference(now).inHours > 24) {
+        reminderTime = deadline.subtract(const Duration(days: 1)).copyWith(hour: 19, minute: 0);
+      } else {
+        reminderTime = deadline.subtract(const Duration(hours: 3));
+      }
+
+      if (reminderTime.isAfter(now)) {
+        NotificationService.instance.scheduleNotification(
+          id: taskId.hashCode,
+          title: 'Pengingat Deadline Tugas! ⏰',
+          body: 'Tugas "$title" mendekati batas pengumpulan. Selesaikan sebelum waktu habis!',
+          scheduledDate: reminderTime,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error _scheduleTaskReminder: $e');
     }
   }
 }

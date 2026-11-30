@@ -1,4 +1,4 @@
-import '../courses/models/course_model.dart';
+import '../../courses/models/course_model.dart';
 
 class NoteModel {
   final String id;

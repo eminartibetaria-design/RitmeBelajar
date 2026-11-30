@@ -79,6 +79,27 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  Future<bool> resetPasswordForEmail(String email) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _client.auth.resetPasswordForEmail(email);
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
+    } catch (e) {
+      _errorMessage = 'Gagal mengirim email reset kata sandi: $e';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
   Future<bool> signUpWithEmail(String email, String password, String fullName) async {
     _isLoading = true;
     _errorMessage = null;

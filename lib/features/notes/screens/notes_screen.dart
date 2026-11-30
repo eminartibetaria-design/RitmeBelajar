@@ -129,15 +129,15 @@ class _NotesScreenState extends State<NotesScreen> {
       body: noteProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : noteProvider.notes.isEmpty
-              ? Center(
+              ? const Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.note_alt_outlined, size: 60, color: AppColors.textLight),
-                      const SizedBox(height: 12),
-                      const Text('Belum ada catatan materi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      const SizedBox(height: 4),
-                      const Text('Simpan rangkuman penting kuliah di sini!', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      Icon(Icons.note_alt_outlined, size: 60, color: AppColors.textLight),
+                      SizedBox(height: 12),
+                      Text('Belum ada catatan materi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      SizedBox(height: 4),
+                      Text('Simpan rangkuman penting kuliah di sini!', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                     ],
                   ),
                 )

@@ -43,3 +43,9 @@ android/**/GeneratedPluginRegistrant.java
 .env
 *.keystore
 *.jks
+
+# Local SDK and AppData cache
+/flutter/
+.appdata/
+.localappdata/
+

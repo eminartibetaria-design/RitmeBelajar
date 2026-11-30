@@ -1,4 +1,4 @@
-import 'course_model.dart';
+import '../../courses/models/course_model.dart';
 
 class TaskModel {
   final String id;

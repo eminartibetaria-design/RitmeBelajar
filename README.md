@@ -17,7 +17,7 @@
 ### 1. Eksekusi Skema Database di Supabase
 1. Buka dashboard proyek Supabase Anda di [supabase.com](https://supabase.com).
 2. Masuk ke menu **SQL Editor**.
-3. Buka file [`database_schema.sql`](file:///c:/Users/ASUS/Downloads/ritme%20belajar/database_schema.sql) pada proyek ini, salin seluruh kodenya, lalu tempel dan klik **Run**.
+3. Buka file [`database_schema.sql`](database_schema.sql) pada proyek ini, salin seluruh kodenya, lalu tempel dan klik **Run**.
 4. Skrip tersebut akan otomatis membuat:
    - 6 Tabel (`profiles`, `courses`, `tasks`, `study_schedules`, `study_sessions`, `study_notes`).
    - Trigger registrasi otomatis `handle_new_user()`.

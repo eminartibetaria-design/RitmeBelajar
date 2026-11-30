@@ -122,18 +122,18 @@ class CoursesScreen extends StatelessWidget {
       body: courseProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : courseProvider.courses.isEmpty
-              ? Center(
+              ? const Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.school_outlined, size: 64, color: AppColors.textLight),
-                      const SizedBox(height: 12),
-                      const Text(
+                      Icon(Icons.school_outlined, size: 64, color: AppColors.textLight),
+                      SizedBox(height: 12),
+                      Text(
                         'Belum ada mata kuliah',
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
+                      SizedBox(height: 4),
+                      Text(
                         'Tambahkan mata kuliah semester ini untuk mulai.',
                         style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                       ),

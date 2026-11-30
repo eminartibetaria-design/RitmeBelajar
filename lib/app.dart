@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/providers/auth_provider.dart';
-import 'features/auth/screens/login_screen.dart';
-import 'features/main_navigation_screen.dart';
+import 'features/splash/screens/splash_screen.dart';
 
 class RitmeBelajarApp extends StatelessWidget {
   const RitmeBelajarApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-
     return MaterialApp(
       title: 'RITMEBELAJAR',
       debugShowCheckedModeBanner: false,
@@ -27,9 +22,7 @@ class RitmeBelajarApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: authProvider.isAuthenticated
-          ? const MainNavigationScreen()
-          : const LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }
